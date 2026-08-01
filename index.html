@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemEdu.Catappa — Virtual Laboratory</title>
+<style>
+  :root{
+    --navy:#1b2b45;
+    --navy2:#233a5c;
+    --steel:#8fa3b8;
+    --cabinet-blue:#3a5a80;
+    --cabinet-blue2:#2c4763;
+    --wall:#eef0f2;
+    --wall2:#e2e6ea;
+    --table:#17191c;
+    --table2:#232629;
+    --paper:#fbfaf6;
+    --ink:#20242b;
+    --accent:#2f6fa3;
+    --glass-hi:rgba(255,255,255,.55);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    font-family:"Times New Roman", Times, serif;
+    background:#0d1117;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  .stage{
+    position:relative;
+    width:100%;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  /* ===== ROOM (landscape scene, fixed proportions like a wide photo) ===== */
+  .room{
+    position:relative;
+    width:min(1750px,100%);
+    aspect-ratio:1550/1010;
+    height:auto;
+    background:
+      linear-gradient(180deg,var(--wall) 0%, var(--wall) 62%, var(--wall2) 62%, var(--wall2) 100%);
+    border-left:1px solid #cfd4d9;
+    border-right:1px solid #cfd4d9;
+    overflow:hidden;
+  }
+  .room-inner{
+    position:absolute;inset:0;
+    width:1400px;height:912px;
+    transform-origin:top left;
+  }
+
+  .window{
+    position:absolute;top:18px;left:22px;width:220px;height:150px;
+    background:linear-gradient(160deg,#bfe0f0,#e8f6ff 60%, #cdeaf7);
+    border:10px solid #f3f3f3;
+    box-shadow:0 4px 14px rgba(0,0,0,.15) inset, 0 6px 10px rgba(0,0,0,.12);
+    border-radius:2px;
+  }
+  .window::after{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(#fff 0 0) center/100% 4px no-repeat,
+      linear-gradient(#fff 0 0) center/4px 100% no-repeat;
+  }
+
+  .banner{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    background:var(--navy);
+    color:#fff;
+    padding:12px 34px;
+    border-radius:8px;
+    font-size:1.5rem;
+    letter-spacing:2px;
+    box-shadow:0 8px 18px rgba(0,0,0,.35);
+    display:flex;align-items:center;gap:10px;
+    z-index:5;
+  }
+  .banner .flask{font-size:1.4rem;}
+
+  .whiteboard{
+    position:absolute;top:78px;left:50%;transform:translateX(-50%);
+    width:520px;min-height:190px;
+    background:#fff;
+    border:6px solid #cfd3d8;
+    border-radius:3px;
+    box-shadow:0 10px 22px rgba(0,0,0,.18);
+    padding:16px 26px;
+    text-align:center;
+    z-index:4;
+  }
+  .whiteboard h1{
+    font-size:1.15rem;font-weight:normal;margin:6px 0 2px;color:#1a1a1a;
+  }
+  .whiteboard h2{
+    font-size:1.05rem;font-weight:normal;margin:0 0 12px;color:#1a1a1a;
+  }
+  .whiteboard .sub{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    color:#555;font-size:.95rem;
+  }
+  .whiteboard .sub .line{width:70px;height:1px;background:#999;}
+
+  .poster{
+    position:absolute;top:96px;width:150px;
+    background:#f4f7fa;border:2px solid var(--accent);border-radius:6px;
+    padding:10px 12px;font-size:.72rem;line-height:1.5;color:#20364d;
+    box-shadow:0 6px 14px rgba(0,0,0,.12);
+    z-index:3;
+  }
+  .poster h3{margin:0 0 6px;font-size:.8rem;color:var(--navy);text-align:center;}
+  .poster.left{left:22px;top:190px;}
+  .poster.right{right:22px;top:96px;}
+  .poster ul{margin:0;padding-left:16px;}
+
+  .cabinets{
+    position:absolute;top:0;left:0;right:0;height:64px;
+    background:repeating-linear-gradient(90deg,
+      var(--cabinet-blue2) 0 2px, var(--cabinet-blue) 2px 90px);
+    box-shadow:0 4px 8px rgba(0,0,0,.15);
+  }
+
+  .shelf-cab{
+    position:absolute;top:70px;
+    width:190px;height:140px;
+    background:linear-gradient(180deg,#f3f5f7,#dfe4e9);
+    border:2px solid #b9c2cb;
+    border-radius:4px;
+    box-shadow:0 6px 14px rgba(0,0,0,.15);
+  }
+  .shelf-cab.right{right:24px;}
+  .shelf-cab .bottle{
+    position:absolute;bottom:8px;width:14px;height:34px;border-radius:2px 2px 4px 4px;
+    background:linear-gradient(180deg,#c7c9cc,#9aa0a6);
+  }
+
+  .sink{
+    position:absolute;top:170px;right:250px;width:70px;height:44px;
+    background:linear-gradient(180deg,#cfd6db,#aeb8c0);
+    border-radius:4px 4px 10px 10px;
+    box-shadow:0 4px 10px rgba(0,0,0,.15);
+  }
+  .sink::before{
+    content:"";position:absolute;top:-24px;left:28px;width:6px;height:26px;
+    background:#8b959d;border-radius:2px;
+  }
+
+  .lower-cabinets{
+    position:absolute;top:300px;left:0;right:0;height:150px;
+    background:
+      linear-gradient(180deg,#fbfbfb 0%, #fbfbfb 8%, transparent 8%),
+      repeating-linear-gradient(90deg,#dfe4e9 0 2px, #f1f3f5 2px 130px);
+    border-top:6px solid #cfd3d8;
+  }
+  .lower-cabinets .door{
+    position:absolute;top:26px;width:96px;height:96px;
+    background:linear-gradient(160deg,#7fa0c2,#557aa3);
+    border-radius:4px;
+    box-shadow:inset 0 0 0 2px #446488, 0 4px 8px rgba(0,0,0,.15);
+  }
+  .lower-cabinets .knob{
+    position:absolute;top:70%;left:50%;width:6px;height:6px;border-radius:50%;background:#20304a;
+  }
+  .stool{
+    position:absolute;top:430px;width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #444, #111);
+    box-shadow:0 10px 8px rgba(0,0,0,.25);
+  }
+  .stool::after{
+    content:"";position:absolute;left:15px;top:30px;width:4px;height:34px;background:#888;
+  }
+
+  /* ===== TABLE ===== */
+  .table{
+    position:absolute;left:0;right:0;bottom:0;height:340px;
+    background:
+      linear-gradient(180deg, var(--table) 0%, var(--table) 6%, var(--table2) 6%, #0c0d0f 100%);
+    box-shadow:0 -10px 30px rgba(0,0,0,.4) inset;
+  }
+  .table::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:5px;
+    background:linear-gradient(90deg,#4a4f55,#2a2d31,#4a4f55);
+  }
+
+  .lab-surface{
+    position:absolute;left:0;right:0;bottom:0;top:100px;
+  }
+
+  .label-tag{
+    position:absolute;
+    font-size:.95rem;font-weight:bold;color:#fff;letter-spacing:.5px;
+    text-shadow:0 2px 4px rgba(0,0,0,.6);
+    text-align:center;width:180px;left:50%;transform:translateX(-50%);
+    top:-24px;
+    pointer-events:none;
+  }
+
+  /* ===== TOOLS ===== */
+  .tool{
+    position:absolute;
+    cursor:grab;
+    touch-action:none;
+    filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));
+    transition:filter .15s;
+  }
+  .tool:active{cursor:grabbing;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55));}
+  .tool.dragging{z-index:50;}
+
+  /* Beaker */
+  .beaker-wrap{width:190px;height:230px;}
+  .beaker-glass{
+    position:relative;width:170px;height:200px;margin:0 auto;
+    border:3px solid rgba(255,255,255,.55);
+    border-top:none;
+    border-radius:0 0 14px 14px;
+    background:linear-gradient(100deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 40%, rgba(255,255,255,.12));
+    overflow:hidden;
+    box-shadow:0 0 0 1px rgba(255,255,255,.08) inset, 0 14px 18px rgba(0,0,0,.35);
+  }
+  .beaker-lip{
+    width:186px;height:14px;margin:0 auto -3px;
+    border:3px solid rgba(255,255,255,.55);
+    border-radius:4px;
+    background:rgba(255,255,255,.08);
+  }
+  .beaker-glass canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .beaker-scale{
+    position:absolute;left:6px;top:10px;bottom:10px;width:34px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    font-size:.55rem;color:rgba(255,255,255,.75);
+    pointer-events:none;
+  }
+  .beaker-scale span{border-top:1px solid rgba(255,255,255,.35);padding-top:1px;}
+
+  /* Pipette */
+  .pipette-wrap{width:140px;height:150px;}
+  .pipette{
+    position:relative;width:16px;height:130px;margin:0 auto;
+    transform:rotate(28deg);
+  }
+  .pipette .bulb{
+    width:26px;height:34px;border-radius:50% 50% 40% 40%;
+    background:radial-gradient(circle at 35% 30%, #ff8a7a, #d94b3a);
+    margin:0 auto;
+    box-shadow:0 4px 6px rgba(0,0,0,.3);
+  }
+  .pipette .barrel{
+    width:9px;height:78px;margin:2px auto 0;
+    background:linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.65), rgba(255,255,255,.15));
+    border:1px solid rgba(255,255,255,.6);
+    border-radius:2px;
+    position:relative;
+    overflow:hidden;
+  }
+  .pipette .fill{
+    position:absolute;left:0;right:0;bottom:0;height:0%;
+    background:#8a5a2b;
+    transition:height .4s ease, background .4s ease;
+  }
+  .pipette .tip{
+    width:0;height:0;margin:0 auto;
+    border-left:4.5px solid transparent;
+    border-right:4.5px solid transparent;
+    border-top:14px solid rgba(255,255,255,.55);
+  }
+  .pipette-label{
+    text-align:center;font-size:.95rem;font-weight:bold;color:#fff;margin-top:6px;
+    text-shadow:0 2px 4px rgba(0,0,0,.6);
+  }
+
+  /* Bottle */
+  .bottle-wrap{width:120px;height:190px;text-align:center;}
+  .bottle{
+    position:relative;width:76px;height:130px;margin:0 auto;
+    background:linear-gradient(100deg, rgba(120,72,30,.55), rgba(70,40,15,.85) 55%, rgba(120,72,30,.55));
+    border-radius:8px 8px 14px 14px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.15) inset, 0 12px 16px rgba(0,0,0,.4);
+  }
+  .bottle::before{
+    content:"";position:absolute;left:50%;top:-22px;transform:translateX(-50%);
+    width:22px;height:26px;background:#151515;border-radius:2px;
+  }
+  .bottle .cap{
+    position:absolute;left:50%;top:-30px;transform:translateX(-50%);
+    width:30px;height:12px;background:#0d0d0d;border-radius:2px;
+  }
+  .bottle .label{
+    position:absolute;left:8px;right:8px;top:38px;
+    background:#f6f1e6;color:#2a2a2a;font-size:.82rem;font-weight:bold;line-height:1.25;
+    text-align:center;padding:8px 3px;border-radius:2px;
+    box-shadow:0 2px 4px rgba(0,0,0,.2);
+  }
+
+  /* pH meter */
+  .phmeter-wrap{width:150px;height:220px;}
+  .phmeter-body{
+    position:relative;width:118px;height:132px;margin:70px auto 0;
+    background:linear-gradient(160deg,#f3f4f5,#c9ccd0);
+    border-radius:10px;
+    box-shadow:0 12px 16px rgba(0,0,0,.4), 0 0 0 1px #9aa0a6 inset;
+    padding:8px;
+  }
+  .phmeter-screen{
+    background:#c9d8b6;
+    border-radius:4px;
+    height:64px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.4);
+    font-family:"Courier New",monospace;
+    color:#1c2b12;
+  }
+  .phmeter-screen .val{font-size:1.5rem;font-weight:bold;letter-spacing:1px;}
+  .phmeter-screen .unit{font-size:.6rem;}
+  .phmeter-buttons{display:flex;justify-content:space-around;margin-top:8px;}
+  .phmeter-buttons span{
+    width:24px;height:24px;border-radius:50%;
+    background:linear-gradient(160deg,#5c6672,#2b323b);
+    display:block;box-shadow:0 2px 3px rgba(0,0,0,.4);
+  }
+  .electrode-arm{
+    position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+    width:6px;height:70px;background:#2b2f33;border-radius:3px;
+  }
+  .electrode-arm::after{
+    content:"";position:absolute;left:-14px;top:-4px;width:34px;height:10px;
+    background:#e9eaeb;border-radius:3px;
+  }
+  .electrode{
+    position:absolute;top:64px;left:50%;transform:translateX(-50%);
+    width:8px;height:58px;border-radius:0 0 4px 4px;
+    background:linear-gradient(180deg,#e9eaeb,#7fae4f 40%, #4c8a2f);
+    box-shadow:0 0 0 1px #555;
+  }
+
+  /* Petri dish */
+  .petri-wrap{width:160px;height:110px;}
+  .petri{
+    position:relative;width:150px;height:70px;margin:20px auto 0;
+    border-radius:50%;
+    background:radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.5), rgba(255,255,255,.08) 60%);
+    border:2px solid rgba(255,255,255,.55);
+    box-shadow:0 10px 14px rgba(0,0,0,.35);
+    overflow:hidden;
+  }
+  .petri .colony{
+    position:absolute;border-radius:50%;
+    background:radial-gradient(circle,#d9c26a,#8a6f22);
+    opacity:.85;
+  }
+  .petri-label{
+    text-align:center;font-size:.95rem;font-weight:bold;color:#fff;margin-top:6px;
+    text-shadow:0 2px 4px rgba(0,0,0,.6);
+  }
+  .petri-status{
+    position:absolute;left:50%;top:-18px;transform:translateX(-50%);
+    font-size:.78rem;color:#eee;background:rgba(0,0,0,.65);
+    padding:3px 10px;border-radius:8px;white-space:nowrap;
+  }
+
+  /* Stir rod */
+  .rod-wrap{width:110px;height:170px;}
+  .rod{
+    width:8px;height:150px;margin:0 auto;
+    background:linear-gradient(90deg, rgba(255,255,255,.2), rgba(255,255,255,.75), rgba(255,255,255,.2));
+    border:1px solid rgba(255,255,255,.6);
+    border-radius:4px;
+    transform-origin:top center;
+  }
+  .rod-label{text-align:center;font-size:.95rem;font-weight:bold;color:#fff;margin-top:6px;text-shadow:0 2px 4px rgba(0,0,0,.6);}
+  .rod.stirring{ animation: stirSwirl 1.1s ease-in-out; }
+  @keyframes stirSwirl{
+    0%   { transform: rotate(0deg); }
+    12%  { transform: rotate(14deg); }
+    28%  { transform: rotate(-11deg); }
+    44%  { transform: rotate(13deg); }
+    60%  { transform: rotate(-13deg); }
+    76%  { transform: rotate(10deg); }
+    90%  { transform: rotate(-6deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  /* Contextual action buttons */
+  .actions{
+    position:absolute;display:flex;flex-direction:column;gap:6px;
+    z-index:60;
+  }
+  .actions button{
+    font-family:"Times New Roman",Times,serif;
+    font-size:1rem;font-weight:bold;
+    background:var(--accent);
+    color:#fff;border:none;border-radius:6px;
+    padding:10px 16px;cursor:pointer;
+    box-shadow:0 4px 8px rgba(0,0,0,.3);
+    white-space:nowrap;
+  }
+  .actions button:hover{background:#245a86;}
+  .actions button.secondary{background:#5c6672;}
+  .actions button.secondary:hover{background:#454d57;}
+
+  /* Falling drop */
+  .drop-anim{
+    position:absolute;width:8px;height:11px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+    background:#8a5a2b;z-index:40;pointer-events:none;
+  }
+
+  /* Info / control panel */
+  .panel{
+    position:relative;
+    width:min(1750px,100%);
+    background:var(--navy2);
+    color:#eef2f6;
+    padding:10px 20px 14px;
+    box-shadow:0 -6px 16px rgba(0,0,0,.3);
+  }
+  .panel h2{margin:0 0 6px;font-weight:normal;font-size:.9rem;letter-spacing:.5px;}
+  .panel p.instr{margin:0 0 10px;font-size:.72rem;line-height:1.45;color:#cfd8e2;max-width:1100px;}
+  .resetbar{
+    width:min(1750px,100%);
+    display:flex;justify-content:flex-end;
+    padding:10px 26px;
+    background:var(--navy2);
+    box-shadow:0 -6px 16px rgba(0,0,0,.3);
+  }
+  .metrics{display:flex;gap:16px;flex-wrap:wrap;align-items:center;}
+  .metric{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:6px;
+    padding:6px 12px;
+    min-width:110px;
+  }
+  .metric .lbl{font-size:.58rem;color:#a9b6c4;letter-spacing:.4px;}
+  .metric .num{font-size:1rem;margin-top:1px;}
+  .resetbtn{
+    margin-left:auto;
+    font-family:"Times New Roman",Times,serif;
+    background:#7a3232;color:#fff;border:none;border-radius:6px;
+    padding:7px 14px;font-size:.72rem;cursor:pointer;
+    box-shadow:0 4px 8px rgba(0,0,0,.3);
+    align-self:center;
+  }
+  .resetbtn:hover{background:#932f2f;}
+
+  .infobox{
+    position:relative;
+    width:min(1750px,100%);
+    background:var(--paper);
+    color:var(--ink);
+    padding:18px 26px 24px;
+    box-shadow:0 -2px 10px rgba(0,0,0,.15);
+    border-top:3px solid var(--navy2);
+  }
+  .infobox h2{
+    margin:0 0 10px;font-size:1.15rem;color:var(--navy);
+    border-bottom:2px solid #d8dde3;padding-bottom:6px;
+  }
+  .infobox p{margin:0 0 12px;font-size:.95rem;line-height:1.6;}
+  .infobox ol, .infobox ul{margin:0 0 14px;padding-left:22px;font-size:.95rem;line-height:1.65;}
+  .infobox li{margin-bottom:6px;}
+  .infobox b{color:var(--navy2);}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:rgba(20,24,30,.94);color:#fff;
+    padding:14px 26px;border-radius:9px;
+    font-size:1.15rem;font-weight:bold;
+    max-width:90%;text-align:center;
+    box-shadow:0 8px 18px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;
+    transition:opacity .3s, transform .3s;
+    z-index:200;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  .room-inner{ overflow:visible; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="room" id="room">
+   <div class="room-inner" id="roomInner">
+
+    <div class="cabinets"></div>
+    <div class="window"></div>
+    <div class="banner">VIRTUAL LABORATORY</div>
+
+    <div class="whiteboard">
+      <h1>Praktikum Penjernihan Air</h1>
+      <h2>Menggunakan Ekstrak Daun Ketapang</h2>
+      <div class="sub"><span class="line"></span> Kimia — Koloid <span class="line"></span></div>
+    </div>
+
+    <div class="poster left">
+      <h3>KESELAMATAN DI LABORATORIUM</h3>
+      <ul>
+        <li>Gunakan jas laboratorium</li>
+        <li>Gunakan sarung tangan</li>
+        <li>Jangan makan &amp; minum</li>
+        <li>Buang sampah pada tempatnya</li>
+      </ul>
+    </div>
+    <div class="poster right">
+      <h3>ATURAN PRAKTIKUM</h3>
+      <ul>
+        <li>Pahami prosedur</li>
+        <li>Gunakan alat dengan benar</li>
+        <li>Catat hasil pengamatan</li>
+        <li>Jaga kebersihan</li>
+      </ul>
+    </div>
+
+    <div class="shelf-cab right"></div>
+    <div class="sink"></div>
+
+    <div class="lower-cabinets" id="lowerCab"></div>
+    <div class="stool" style="left:6%;"></div>
+    <div class="stool" style="left:30%;"></div>
+    <div class="stool" style="right:30%;"></div>
+    <div class="stool" style="right:6%;"></div>
+
+    <div class="table">
+      <div class="lab-surface" id="labSurface">
+
+        <!-- BEAKER -->
+        <div class="tool" id="toolBeaker" style="left:6%;top:60px;">
+          <div class="label-tag">Beaker 500 mL — air kotor</div>
+          <div class="beaker-wrap">
+            <div class="beaker-glass" id="beakerGlass">
+              <canvas id="beakerCanvas" width="164" height="200"></canvas>
+              <div class="beaker-scale"><span>500</span><span>250</span><span>0</span></div>
+            </div>
+            <div class="beaker-lip"></div>
+          </div>
+        </div>
+
+        <!-- PIPETTE -->
+        <div class="tool" id="toolPipette" style="left:23%;top:40px;">
+          <div class="pipette-wrap">
+            <div class="pipette" id="pipetteEl">
+              <div class="bulb"></div>
+              <div class="barrel"><div class="fill" id="pipetteFillBar"></div></div>
+              <div class="tip"></div>
+            </div>
+          </div>
+          <div class="pipette-label" id="pipetteLabel">Pipet tetes (kosong)</div>
+        </div>
+
+        <!-- BOTTLE -->
+        <div class="tool" id="toolBottle" style="left:35%;top:60px;">
+          <div class="bottle-wrap">
+            <div class="bottle">
+              <div class="cap"></div>
+              <div class="label">ekstrak<br>daun<br>ketapang</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PH METER -->
+        <div class="tool" id="toolPh" style="left:53%;top:20px;">
+          <div class="phmeter-wrap">
+            <div class="electrode-arm"></div>
+            <div class="electrode" id="electrodeEl"></div>
+            <div class="phmeter-body">
+              <div class="phmeter-screen">
+                <div class="val" id="phVal">--.--</div>
+                <div class="unit">pH &nbsp;|&nbsp; 25.0°C</div>
+              </div>
+              <div class="phmeter-buttons"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STIR ROD -->
+        <div class="tool" id="toolRod" style="left:68%;top:50px;">
+          <div class="rod-wrap">
+            <div class="rod" id="rodEl"></div>
+          </div>
+          <div class="rod-label">Batang pengaduk</div>
+        </div>
+
+        <!-- PETRI DISH -->
+        <div class="tool" id="toolPetri" style="left:80%;top:96px;">
+          <div class="petri-wrap">
+            <div class="petri" id="petriEl"></div>
+          </div>
+          <div class="petri-label">Cawan petri — uji bakteri</div>
+        </div>
+
+      </div>
+    </div>
+   </div>
+  </div>
+
+  <div class="infobox">
+    <h2>Cara Menggunakan Simulasi</h2>
+    <ol>
+      <li>Seret <b>pipet tetes</b> ke atas <b>botol ekstrak daun ketapang</b>, lalu klik tombol "Celupkan ke botol ekstrak" agar pipet terisi.</li>
+      <li>Seret pipet yang sudah terisi ke atas <b>beaker</b> berisi air kotor, lalu klik "Teteskan ekstrak ke beaker". Lakukan sesuai jumlah tetes yang ingin diuji.</li>
+      <li>Seret <b>batang pengaduk</b> ke atas beaker dan klik "Aduk larutan" agar ekstrak tercampur merata (bukan langsung mengendap).</li>
+      <li>Diamkan sejenak tanpa mengaduk — amati flok yang perlahan mengendap ke dasar beaker sehingga kualitas air meningkat.</li>
+      <li>Seret <b>pH meter</b> ke atas beaker dan klik "Celupkan pH meter" untuk membaca nilai pH larutan.</li>
+      <li>Seret pipet ke beaker lalu klik "Ambil sampel air dari beaker", kemudian bawa pipet ke <b>cawan petri</b> dan klik "Teteskan sampel ke cawan petri" untuk menguji jumlah koloni bakteri.</li>
+      <li>Ulangi langkah 2–6 dengan jumlah tetes ekstrak yang berbeda-beda untuk membandingkan hasilnya. Gunakan tombol "Ulangi Praktikum" untuk mengulang dari awal.</li>
+    </ol>
+    <h2>Yang Harus Dilakukan</h2>
+    <ul>
+      <li>Catat <b>jumlah tetes ekstrak</b> dan <b>pH</b> pada setiap percobaan ke dalam tabel pengamatan, serta amati perubahan warna dan endapan pada air.</li>
+      <li>Bandingkan <b>jumlah koloni bakteri</b> pada cawan petri sebelum (0 tetes) dan sesudah penambahan ekstrak.</li>
+      <li>Amati dan jelaskan mengapa air langsung sedikit kemerahan saat ekstrak diteteskan, serta mengapa pengendapan baru terjadi setelah pengadukan dihentikan.</li>
+      <li>Tentukan jumlah tetes ekstrak yang paling optimal: kualitas air meningkat, pH mendekati netral (± 7), dan jumlah koloni bakteri paling sedikit.</li>
+      <li>Buat kesimpulan tentang hubungan antara jumlah ekstrak daun ketapang, kualitas air, pH, dan pertumbuhan bakteri.</li>
+    </ul>
+  </div>
+
+  <div class="resetbar">
+    <button class="resetbtn" id="resetBtn">Ulangi Praktikum</button>
+  </div>
+  <div style="display:none">
+    <div id="mDrops">0</div>
+    <div id="mTurb">100%</div>
+    <div id="mPh">— </div>
+    <div id="mPip">kosong</div>
+  </div>
+
+  <div class="infobox">
+    <h2>Informasi Ilmiah</h2>
+    <p>
+      Untuk pemeliharaan ikan, air sebaiknya dipertahankan pada <b>pH sekitar 7,0 (6,9–7,2)</b> agar kondisi ikan tetap stabil. Ekstrak daun ketapang <i>(Terminalia catappa)</i> bersifat sedikit asam sehingga dapat menurunkan pH air secara bertahap menuju rentang tersebut.
+    </p>
+    <p>
+      Ekstrak daun <i>Terminalia catappa</i> mengandung senyawa metabolit sekunder seperti <b>tanin, flavonoid, fenol, saponin, dan alkaloid</b>. Senyawa <b>tanin</b> berperan ganda: sebagai <b>koagulan alami</b> yang mengikat partikel-partikel koloid penyebab air menjadi kotor sehingga membentuk gumpalan (flok) yang lebih besar dan mudah mengendap (proses <i>koagulasi–flokulasi</i>), sekaligus memberi warna kemerahan/kecokelatan pada air karena tanin bersifat larut air dan menyerap cahaya pada panjang gelombang tertentu.
+    </p>
+    <p>
+      Secara ilmiah, partikel koloid dalam air yang kotor umumnya bermuatan negatif sehingga saling tolak-menolak dan tetap melayang. Tanin dan senyawa polifenol lain dapat menetralkan muatan tersebut serta membentuk jembatan antar-partikel, sehingga partikel-partikel kecil bergabung menjadi flok yang cukup berat untuk mengendap akibat gravitasi — inilah sebabnya pengendapan baru terlihat jelas setelah pengadukan dihentikan dan larutan didiamkan.
+    </p>
+    <p>
+      Selain sebagai koagulan, kandungan tanin, flavonoid, fenol, saponin, dan alkaloid pada ekstrak ini juga bersifat <b>antibakteri</b>, terbukti mampu menghambat pertumbuhan bakteri:
+    </p>
+    <ul>
+      <li><i>Escherichia coli</i></li>
+      <li><i>Pseudomonas aeruginosa</i></li>
+      <li><i>Staphylococcus aureus</i></li>
+      <li><i>Bacillus subtilis</i></li>
+    </ul>
+    <p>
+      Secara mekanisme, senyawa fenol dan flavonoid dapat merusak dan meningkatkan permeabilitas membran sel bakteri sehingga isi sel bocor, tanin dapat mengendapkan protein pada dinding sel bakteri, sedangkan saponin menurunkan tegangan permukaan yang merusak stabilitas membran sel — kombinasi mekanisme inilah yang menghambat pertumbuhan bakteri sekaligus meningkatkan kualitas air secara alami.
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- RESPONSIVE SCALING (keep landscape scene proportions) ----------
+  const roomEl = document.getElementById('room');
+  const roomInner = document.getElementById('roomInner');
+  function fitRoom(){
+    const w = roomEl.clientWidth;
+    const scale = w / 1400;
+    roomInner.style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', fitRoom);
+  fitRoom();
+
+  // ---------- STATE ----------
+  const state = {
+    extractDrops: 0,
+    turbidity: 1.0,          // 1 = paling keruh, 0 = paling jernih
+    turbidityFloor: 1.0,     // batas bawah yang bisa dicapai dg mengaduk, tergantung jumlah ekstrak
+    stirred: 0,
+    pipetteContent: 'empty', // empty | extract | sample
+    pipetteFill: 0,          // 0..1
+    phInserted: false,
+    phDisplayed: 9.00,
+    phTarget: 9.00,
+    sedimentHeight: 0,
+    mixed: false,          // apakah ekstrak sudah diaduk merata sejak tetes terakhir
+    tanninTint: 0          // 0..1 kepekatan warna kemerahan tanin (terpisah dari kekeruhan)
+  };
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._h);
+    toast._h = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  // ---------- pH MODEL ----------
+  // breakpoints: [drops, pH]
+  const phBreaks = [
+    [0,9.00],[1,8.75],[2,8.45],[3,8.15],[4,7.85],
+    [5,7.55],[6,7.20],[7,7.05],[8,7.00],[9,6.88],[10,6.78],[14,6.70]
+  ];
+  function computePh(drops){
+    if(drops<=0) return 9.00;
+    for(let i=0;i<phBreaks.length-1;i++){
+      const [d0,p0]=phBreaks[i], [d1,p1]=phBreaks[i+1];
+      if(drops>=d0 && drops<=d1){
+        const t=(drops-d0)/(d1-d0);
+        return p0 + (p1-p0)*t;
+      }
+    }
+    return phBreaks[phBreaks.length-1][1];
+  }
+
+  function turbidityFloorFor(drops){
+    // semakin banyak ekstrak & diaduk, air semakin BERSIH — tapi tidak pernah benar-benar jernih/bening
+    const floor = 1 - Math.min(drops,8)*0.075;
+    return Math.max(0.38, floor);
+  }
+
+  // ---------- DRAGGABLE ----------
+  function makeDraggable(el, onDrop){
+    let dragging=false, offX=0, offY=0, parentRect, scale=1;
+    el.addEventListener('pointerdown', (e)=>{
+      dragging=true;
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+      parentRect = document.getElementById('labSurface').getBoundingClientRect();
+      scale = roomEl.clientWidth / 1400;
+      const localX = (e.clientX - parentRect.left) / scale;
+      const localY = (e.clientY - parentRect.top) / scale;
+      offX = localX - el.offsetLeft;
+      offY = localY - el.offsetTop;
+    });
+    el.addEventListener('pointermove', (e)=>{
+      if(!dragging) return;
+      const localX = (e.clientX - parentRect.left) / scale;
+      const localY = (e.clientY - parentRect.top) / scale;
+      const x = localX - offX;
+      const y = localY - offY;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+    function end(e){
+      if(!dragging) return;
+      dragging=false;
+      el.classList.remove('dragging');
+      if(onDrop) onDrop();
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  function overlaps(a,b){
+    const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
+    return !(ra.right<rb.left || ra.left>rb.right || ra.bottom<rb.top || ra.top>rb.bottom);
+  }
+
+  // ---------- ELEMENTS ----------
+  const toolBeaker = document.getElementById('toolBeaker');
+  const toolPipette = document.getElementById('toolPipette');
+  const toolBottle = document.getElementById('toolBottle');
+  const toolPh = document.getElementById('toolPh');
+  const toolRod = document.getElementById('toolRod');
+  const toolPetri = document.getElementById('toolPetri');
+  const pipetteFillBar = document.getElementById('pipetteFillBar');
+  const pipetteLabel = document.getElementById('pipetteLabel');
+  const phValEl = document.getElementById('phVal');
+  const rodEl = document.getElementById('rodEl');
+  const petriEl = document.getElementById('petriEl');
+
+  const mDrops = document.getElementById('mDrops');
+  const mTurb = document.getElementById('mTurb');
+  const mPh = document.getElementById('mPh');
+  const mPip = document.getElementById('mPip');
+
+  let actionBox = null;
+  function clearActions(){ if(actionBox){actionBox.remove(); actionBox=null;} }
+
+  function showActions(nearEl, buttons){
+    clearActions();
+    actionBox = document.createElement('div');
+    actionBox.className='actions';
+    const r = nearEl.getBoundingClientRect();
+    const parentRect = document.getElementById('labSurface').getBoundingClientRect();
+    const scale = roomEl.clientWidth / 1400;
+    actionBox.style.left = ((r.left - parentRect.left)/scale + (r.width/scale)/2 - 60) + 'px';
+    actionBox.style.top = ((r.top - parentRect.top)/scale - 10 - buttons.length*34) + 'px';
+    buttons.forEach(b=>{
+      const btn=document.createElement('button');
+      btn.textContent=b.label;
+      if(b.secondary) btn.classList.add('secondary');
+      btn.onclick=(ev)=>{ ev.stopPropagation(); b.action(); };
+      actionBox.appendChild(btn);
+    });
+    document.getElementById('labSurface').appendChild(actionBox);
+  }
+
+  // ---------- PIPETTE LOGIC ----------
+  function updatePipetteVisual(){
+    pipetteFillBar.style.height = (state.pipetteFill*100)+'%';
+    pipetteFillBar.style.background = state.pipetteContent==='extract' ? '#8a5a2b' : (state.pipetteContent==='sample' ? '#9fd0e6' : 'transparent');
+    let txt = 'Pipet tetes (kosong)';
+    if(state.pipetteContent==='extract') txt = 'Pipet berisi ekstrak daun ketapang';
+    if(state.pipetteContent==='sample') txt = 'Pipet berisi sampel air';
+    pipetteLabel.textContent = txt;
+    mPip.textContent = state.pipetteContent==='empty' ? 'kosong' : (state.pipetteContent==='extract'?'ekstrak':'sampel air');
+  }
+
+  function checkPipetteContext(){
+    if(overlaps(toolPipette, toolBottle)){
+      showActions(toolPipette, [{
+        label:'Celupkan ke botol ekstrak',
+        action:()=>{
+          state.pipetteContent='extract';
+          state.pipetteFill=1;
+          updatePipetteVisual();
+          toast('Pipet terisi ekstrak daun ketapang.');
+          clearActions();
+        }
+      }]);
+      return;
+    }
+    if(overlaps(toolPipette, toolBeaker)){
+      const btns=[];
+      if(state.pipetteContent==='extract' && state.pipetteFill>0){
+        btns.push({label:'Teteskan ekstrak ke beaker', action:dropExtract});
+      }
+      btns.push({label:'Ambil sampel air dari beaker', secondary:true, action:()=>{
+        state.pipetteContent='sample';
+        state.pipetteFill=1;
+        updatePipetteVisual();
+        toast('Sampel air diambil dengan pipet.');
+        clearActions();
+      }});
+      showActions(toolPipette, btns);
+      return;
+    }
+    if(overlaps(toolPipette, toolPetri) && state.pipetteContent==='sample' && state.pipetteFill>0){
+      showActions(toolPipette, [{
+        label:'Teteskan sampel ke cawan petri',
+        action: runBacteriaTest
+      }]);
+      return;
+    }
+    clearActions();
+  }
+
+  function dropExtract(){
+    clearActions();
+    if(state.pipetteContent!=='extract' || state.pipetteFill<=0) return;
+    // animate falling drop
+    animateDrop(()=>{
+      state.extractDrops++;
+      state.pipetteFill = Math.max(0, state.pipetteFill - 0.2);
+      if(state.pipetteFill<=0){ state.pipetteContent='empty'; }
+      updatePipetteVisual();
+      state.turbidityFloor = turbidityFloorFor(state.extractDrops);
+      // ekstrak yang baru diteteskan belum tercampur -> harus diaduk dulu
+      state.mixed = false;
+      // warna kemerahan tanin muncul segera, tapi dibatasi agar tidak terlalu merah
+      state.tanninTint = Math.min(0.6, state.tanninTint + 0.09);
+      updatePhTargetIfInserted();
+      updateMetrics();
+      spawnDiffuseBurst();
+      toast('Ekstrak diteteskan — mulai mengendap di dasar. Aduk agar tercampur merata.');
+    });
+  }
+
+  function animateDrop(onLand){
+    const pr = document.getElementById('labSurface').getBoundingClientRect();
+    const scale = roomEl.clientWidth / 1400;
+    const tipRect = toolPipette.querySelector('.tip').getBoundingClientRect();
+    const beakerRect = toolBeaker.querySelector('.beaker-glass').getBoundingClientRect();
+    const drop = document.createElement('div');
+    drop.className='drop-anim';
+    const startX = (tipRect.left - pr.left)/scale + (tipRect.width/scale)/2 - 4;
+    const startY = (tipRect.top - pr.top)/scale + tipRect.height/scale;
+    const endX = (beakerRect.left - pr.left)/scale + (beakerRect.width/scale)/2 - 4;
+    const endY = (beakerRect.top - pr.top)/scale + (beakerRect.height/scale)*0.35;
+    drop.style.left = startX+'px';
+    drop.style.top = startY+'px';
+    document.getElementById('labSurface').appendChild(drop);
+    const dur=520;
+    const t0=performance.now();
+    function step(t){
+      const p = Math.min(1,(t-t0)/dur);
+      const ease = p*p; // gravity-ish
+      const x = startX + (endX-startX)*p;
+      const y = startY + (endY-startY)*ease;
+      drop.style.left=x+'px';
+      drop.style.top=y+'px';
+      drop.style.opacity = 1-Math.max(0,p-0.85)*6;
+      if(p<1){ requestAnimationFrame(step); }
+      else { drop.remove(); onLand&&onLand(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  let burstList = [];
+  function spawnDiffuseBurst(){
+    // ekstrak baru masuk: melayang sebentar lalu tenggelam (mengendap) ke dasar sebelum diaduk
+    burstList.push({
+      r:3, alpha:0.85,
+      x: 55+Math.random()*54, y: 18+Math.random()*10,
+      vy: 0.55+Math.random()*0.15,
+      targetY: 168+Math.random()*14,
+      settled:false
+    });
+  }
+
+  // ---------- pH METER LOGIC ----------
+  function checkPhContext(){
+    if(overlaps(toolPh, toolBeaker)){
+      showActions(toolPh, [{
+        label: state.phInserted ? 'Angkat pH meter' : 'Celupkan pH meter ke beaker',
+        action:()=>{
+          state.phInserted = !state.phInserted;
+          if(state.phInserted){
+            animatePhReading();
+            toast('Elektroda pH meter dicelupkan ke larutan.');
+          } else {
+            phValEl.textContent='--.--';
+            toast('pH meter diangkat.');
+          }
+          clearActions();
+        }
+      }]);
+    } else {
+      clearActions();
+    }
+  }
+
+  function updatePhTargetIfInserted(){
+    state.phTarget = computePh(state.extractDrops);
+    if(state.phInserted) animatePhReading();
+  }
+
+  function animatePhReading(){
+    const start = state.phDisplayed;
+    const end = computePh(state.extractDrops);
+    const dur = 1300;
+    const t0 = performance.now();
+    function step(t){
+      const p = Math.min(1,(t-t0)/dur);
+      const eased = 1-Math.pow(1-p,3);
+      const val = start + (end-start)*eased;
+      phValEl.textContent = val.toFixed(2);
+      if(p<1){ requestAnimationFrame(step); }
+      else { state.phDisplayed = end; phValEl.textContent = end.toFixed(2); updateMetrics(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- STIR ROD LOGIC ----------
+  function checkRodContext(){
+    if(overlaps(toolRod, toolBeaker)){
+      showActions(toolRod, [{
+        label:'Aduk larutan',
+        action: stirOnce
+      }]);
+    } else {
+      clearActions();
+    }
+  }
+
+  function stirOnce(){
+    clearActions();
+    // natural swirling stir animation (rod stays upright, just sways)
+    rodEl.classList.remove('stirring');
+    void rodEl.offsetWidth; // restart animation
+    rodEl.classList.add('stirring');
+
+    // give the water itself a swirling push
+    swirl.strength = 5.5;
+
+    if(state.extractDrops<=0){
+      toast('Mengaduk air tanpa ekstrak tidak banyak berpengaruh.');
+      return;
+    }
+    state.stirred++;
+    // mengaduk HANYA meratakan ekstrak yang tadinya mengendap di dasar,
+    // bukan langsung menjernihkan/mengendapkannya
+    if(!state.mixed){
+      // ekstrak yang belum tercampur ikut terangkat & menyebar merata -> sedikit menaikkan kekeruhan sesaat
+      state.turbidity = Math.min(1, state.turbidity + 0.05);
+      burstList = []; // gumpalan ekstrak yang belum tercampur kini sudah menyebar merata
+      toast('Ekstrak tercampur merata. Senyawa aktif mulai mengikat partikel kotor (koagulasi).');
+    } else {
+      toast('Larutan sudah tercampur merata. Diamkan agar flok mengendap.');
+    }
+    state.mixed = true;
+    updatePhTargetIfInserted();
+    updateMetrics();
+  }
+
+  // ---------- PETRI / BACTERIA ----------
+  function runBacteriaTest(){
+    clearActions();
+    animateDrop2Petri(()=>{
+      const statusTag = document.createElement('div');
+      statusTag.className='petri-status';
+      statusTag.textContent='Menginkubasi sampel...';
+      toolPetri.querySelector('.petri-wrap').appendChild(statusTag);
+
+      const turbAtSample = state.turbidity;
+      state.pipetteContent='empty';
+      state.pipetteFill=0;
+      updatePipetteVisual();
+
+      setTimeout(()=>{
+        statusTag.remove();
+        renderColonies(turbAtSample);
+      }, 1800);
+    });
+  }
+
+  function animateDrop2Petri(onLand){
+    const pr = document.getElementById('labSurface').getBoundingClientRect();
+    const scale = roomEl.clientWidth / 1400;
+    const tipRect = toolPipette.querySelector('.tip').getBoundingClientRect();
+    const petriRect = petriEl.getBoundingClientRect();
+    const drop = document.createElement('div');
+    drop.className='drop-anim';
+    drop.style.background='#9fd0e6';
+    const startX = (tipRect.left - pr.left)/scale + (tipRect.width/scale)/2 - 4;
+    const startY = (tipRect.top - pr.top)/scale + tipRect.height/scale;
+    const endX = (petriRect.left - pr.left)/scale + (petriRect.width/scale)/2 - 4;
+    const endY = (petriRect.top - pr.top)/scale + (petriRect.height/scale)*0.4;
+    drop.style.left=startX+'px'; drop.style.top=startY+'px';
+    document.getElementById('labSurface').appendChild(drop);
+    const dur=480, t0=performance.now();
+    function step(t){
+      const p=Math.min(1,(t-t0)/dur), ease=p*p;
+      drop.style.left=(startX+(endX-startX)*p)+'px';
+      drop.style.top=(startY+(endY-startY)*ease)+'px';
+      if(p<1) requestAnimationFrame(step);
+      else { drop.remove(); onLand&&onLand(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function renderColonies(turb){
+    petriEl.querySelectorAll('.colony').forEach(c=>c.remove());
+    const count = Math.round(5 + 45*turb);
+    for(let i=0;i<count;i++){
+      const c=document.createElement('div');
+      c.className='colony';
+      const size = 3+Math.random()*5;
+      c.style.width=size+'px';
+      c.style.height=size+'px';
+      c.style.left=(6+Math.random()*88)+'%';
+      c.style.top=(10+Math.random()*70)+'%';
+      petriEl.appendChild(c);
+    }
+    toast('Hasil uji bakteri: sekitar '+count+' koloni terdeteksi.');
+  }
+
+  // ---------- CANVAS / BEAKER SIMULATION ----------
+  const canvas = document.getElementById('beakerCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  let particles = [];
+  const swirl = { strength: 0 };
+  function initParticles(){
+    particles = [];
+    for(let i=0;i<140;i++){
+      particles.push({
+        x: Math.random()*W,
+        y: Math.random()*H*0.9,
+        vx:(Math.random()-0.5)*0.4,
+        vy:(Math.random()-0.5)*0.4,
+        r: 1+Math.random()*2
+      });
+    }
+  }
+  initParticles();
+
+  let lastFrameTime = performance.now();
+  function drawBeaker(){
+    const now = performance.now();
+    const dt = Math.min(0.1, (now-lastFrameTime)/1000); // detik, dibatasi agar stabil
+    lastFrameTime = now;
+
+    // pengendapan pasif: HANYA terjadi setelah ekstrak tercampur merata (diaduk)
+    // dan saat TIDAK sedang diaduk. Tidak terjadi otomatis hanya karena diteteskan.
+    if(state.mixed && swirl.strength<=0.05 && state.turbidity>state.turbidityFloor){
+      state.turbidity = Math.max(state.turbidityFloor, state.turbidity - 0.045*dt);
+      state.sedimentHeight = Math.min(0.42, (1-state.turbidity)*0.62);
+      updateMetrics();
+    }
+
+    ctx.clearRect(0,0,W,H);
+
+    // water base color: keruh cokelat -> lebih bersih tapi tetap keruh muda (TIDAK PERNAH bening)
+    const turb = state.turbidity;
+    let rC = Math.round(150*turb + 198*(1-turb));
+    let gC = Math.round(120*turb + 188*(1-turb));
+    let bC = Math.round(85*turb  + 160*(1-turb));
+    // rona kemerahan dari tanin: menaikkan merah, menurunkan hijau/biru sedikit,
+    // dibatasi (clamp) supaya tetap sesuai warna tanin, tidak merah menyala
+    const tint = state.tanninTint;
+    rC = Math.min(255, rC + 34*tint);
+    gC = Math.max(0, gC - 26*tint);
+    bC = Math.max(0, bC - 34*tint);
+    ctx.fillStyle = `rgba(${Math.round(rC)},${Math.round(gC)},${Math.round(bC)},${0.6+0.28*turb})`;
+    ctx.fillRect(0,0,W,H);
+
+    // sediment layer at bottom
+    const sedH = state.sedimentHeight*H;
+    if(sedH>1){
+      const grad = ctx.createLinearGradient(0,H-sedH,0,H);
+      grad.addColorStop(0,'rgba(110,80,40,0.15)');
+      grad.addColorStop(1,'rgba(90,62,28,0.75)');
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,H-sedH,W,sedH);
+    }
+
+    // floating colloid particles (Brownian) - count scales with turbidity
+    const activeCount = Math.round(particles.length*Math.max(0.08,turb));
+    ctx.fillStyle = `rgba(120,90,55,0.55)`;
+    const cx = W/2, cy = H*0.45;
+    for(let i=0;i<activeCount;i++){
+      const p = particles[i];
+      p.x += p.vx + (Math.random()-0.5)*0.3;
+      p.y += p.vy + (Math.random()-0.5)*0.3;
+      if(swirl.strength>0.05){
+        // tangensial push mengelilingi pusat beaker -> terlihat seperti diaduk memutar
+        const dx = p.x-cx, dy = p.y-cy;
+        const dist = Math.max(8,Math.sqrt(dx*dx+dy*dy));
+        const tx = -dy/dist, ty = dx/dist;
+        p.x += tx*swirl.strength*0.35;
+        p.y += ty*swirl.strength*0.35;
+      }
+      if(p.x<0||p.x>W) p.vx*=-1;
+      if(p.y<0||p.y>H-sedH) p.vy*=-1;
+      p.x = Math.max(0,Math.min(W,p.x));
+      p.y = Math.max(0,Math.min(H-sedH,p.y));
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    if(swirl.strength>0.05) swirl.strength *= 0.94; else swirl.strength=0;
+
+    // tetes ekstrak yang belum diaduk: tenggelam ke dasar dan menggumpal di sana
+    // (bukan menyebar/berdifusi ke seluruh air) sampai diaduk merata
+    for(let i=burstList.length-1;i>=0;i--){
+      const b = burstList[i];
+      if(!b.settled){
+        b.y += b.vy;
+        b.r = Math.min(7, b.r+0.05);
+        if(b.y>=b.targetY){ b.y=b.targetY; b.settled=true; }
+      }
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(110,55,35,${b.alpha})`;
+      ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+      ctx.fill();
+      if(b.settled){
+        // gumpalan diam di dasar, tidak hilang sampai diaduk (tidak menurunkan alpha)
+      }
+    }
+
+    // subtle water surface ripple line
+    ctx.strokeStyle='rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.moveTo(0,4);
+    ctx.lineTo(W,4);
+    ctx.stroke();
+
+    requestAnimationFrame(drawBeaker);
+  }
+  requestAnimationFrame(drawBeaker);
+
+  // ---------- METRICS ----------
+  function updateMetrics(){
+    mDrops.textContent = state.extractDrops;
+    mTurb.textContent = Math.round(state.turbidity*100)+'%';
+    mPh.textContent = state.phDisplayed.toFixed(2);
+  }
+
+  // ---------- WIRE UP DRAGGING ----------
+  makeDraggable(toolBeaker, ()=>{ checkPipetteContext(); checkPhContext(); checkRodContext(); });
+  makeDraggable(toolPipette, checkPipetteContext);
+  makeDraggable(toolBottle, checkPipetteContext);
+  makeDraggable(toolPh, checkPhContext);
+  makeDraggable(toolRod, checkRodContext);
+  makeDraggable(toolPetri, checkPipetteContext);
+
+  // keep ph reading live-updating while inserted, even if user drags meter away then back
+  toolPh.addEventListener('pointerup', ()=>{ setTimeout(checkPhContext,50); });
+
+  // ---------- RESET ----------
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    state.extractDrops=0;
+    state.turbidity=1;
+    state.turbidityFloor=1;
+    state.stirred=0;
+    state.pipetteContent='empty';
+    state.pipetteFill=0;
+    state.phInserted=false;
+    state.phDisplayed=9.00;
+    state.phTarget=9.00;
+    state.sedimentHeight=0;
+    state.mixed=false;
+    state.tanninTint=0;
+    burstList=[];
+    swirl.strength=0;
+    initParticles();
+    updatePipetteVisual();
+    updateMetrics();
+    phValEl.textContent='--.--';
+    petriEl.querySelectorAll('.colony').forEach(c=>c.remove());
+    clearActions();
+    toast('Praktikum direset. Semua alat kembali ke kondisi awal.');
+  });
+
+  // ---------- lower cabinet doors (decorative, generated) ----------
+  const lc = document.getElementById('lowerCab');
+  for(let i=0;i<10;i++){
+    const d=document.createElement('div');
+    d.className='door';
+    d.style.left=(2+i*10)+'%';
+    const knob=document.createElement('div');
+    knob.className='knob';
+    knob.style.left = (i%2===0)? '85%':'15%';
+    d.appendChild(knob);
+    lc.appendChild(d);
+  }
+
+  updatePipetteVisual();
+  updateMetrics();
+  toast('Selamat datang di ChemEdu.Catappa — jelajahi alat secara bebas!');
+})();
+</script>
+</body>
+</html>
